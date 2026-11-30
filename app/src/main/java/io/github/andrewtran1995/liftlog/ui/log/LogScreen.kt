@@ -467,17 +467,17 @@ private fun ExercisePanel(vm: SessionViewModel, ex: ExerciseWithSets, last: Last
             }
         }
 
-        // Logged sets: the only part that scrolls, and only once there are many.
+        // Logged sets, newest first (numbers keep counting up): the only part that scrolls, and only once there are many.
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (sets.isEmpty()) {
                 item { Text("No sets yet. Log the first one below.", color = Spy.Muted, style = MaterialTheme.typography.bodyMedium) }
             }
-            itemsIndexed(sets, key = { _, s -> s.id }) { i, s ->
+            itemsIndexed(sets.asReversed(), key = { _, s -> s.id }) { i, s ->
                 Row(
                     Modifier.fillMaxWidth().height(40.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("%02d".format(i + 1), Modifier.width(36.dp), style = MaterialTheme.typography.labelLarge.numbers(), color = Spy.Muted)
+                    Text("%02d".format(sets.size - i), Modifier.width(36.dp), style = MaterialTheme.typography.labelLarge.numbers(), color = Spy.Muted)
                     Text(
                         formatWeight(s.weight, vm.unit) + (s.reps?.let { "  ×  $it" } ?: ""),
                         Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.numbers(),
