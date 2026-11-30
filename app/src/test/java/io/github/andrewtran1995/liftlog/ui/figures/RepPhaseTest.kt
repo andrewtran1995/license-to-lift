@@ -38,6 +38,12 @@ class RepPhaseTest {
         assertEquals(FigureKind.LateralRaise, figureFor("Delt machine"))
         assertEquals(FigureKind.ShoulderPress, figureFor("Shoulder press"))
         assertEquals(FigureKind.ChestPress, figureFor("Chest press"))
+        assertEquals(FigureKind.LegExtension, figureFor("Leg extension"))
+        assertEquals(FigureKind.LegCurl, figureFor("leg curls"))
+        assertEquals(FigureKind.ArmCurl, figureFor("arm curl"))
+        assertEquals(FigureKind.SeatedRow, figureFor("Seated row"))
+        assertEquals(FigureKind.GluteKick, figureFor("glute trainer"))
+        assertEquals(FigureKind.KneeLift, figureFor("knee lifts"))
         assertEquals(null, figureFor("Deadlift"))
     }
 }

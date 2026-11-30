@@ -28,9 +28,15 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** Exercises that have a drawn figure. Anything else gets the generic barbell. */
-enum class FigureKind { Adductor, Abduction, KneeLift, LegCurl, ChestPress, ShoulderPress, Pulldown, Butterfly, SeatedDip, LateralRaise }
+enum class FigureKind {
+    Adductor, Abduction, KneeLift, LegCurl, ChestPress, ShoulderPress, Pulldown, Butterfly, SeatedDip, LateralRaise,
+    LegExtension, ArmCurl, SeatedRow, GluteKick,
+}
 
 /** Matches a catalog name to a figure by keyword, so "Seated leg curl" still finds one. */
 fun figureFor(name: String): FigureKind? {
@@ -38,8 +44,13 @@ fun figureFor(name: String): FigureKind? {
     return when {
         "adduct" in n -> FigureKind.Adductor
         "abduct" in n -> FigureKind.Abduction
+        // Before "knee", so "knee extension" is the seated machine, not the hanging knee lift.
+        "extension" in n && ("leg" in n || "knee" in n) -> FigureKind.LegExtension
         "knee" in n -> FigureKind.KneeLift
         "curl" in n && "leg" in n -> FigureKind.LegCurl
+        "curl" in n -> FigureKind.ArmCurl
+        "glute" in n -> FigureKind.GluteKick
+        n.startsWith("row") || " row" in n -> FigureKind.SeatedRow
         // Before "fly" and "shoulder": a delt machine is drawn as a lateral raise.
         "delt" in n || "lateral" in n -> FigureKind.LateralRaise
         "butterfly" in n || "pec deck" in n || "fly" in n -> FigureKind.Butterfly
@@ -105,6 +116,10 @@ fun ExerciseFigure(name: String, modifier: Modifier = Modifier, animated: Boolea
                     FigureKind.Butterfly -> butterfly(p)
                     FigureKind.SeatedDip -> seatedDip(p)
                     FigureKind.LateralRaise -> lateralRaise(p)
+                    FigureKind.LegExtension -> legExtension(p)
+                    FigureKind.ArmCurl -> armCurl(p)
+                    FigureKind.SeatedRow -> seatedRow(p)
+                    FigureKind.GluteKick -> gluteKick(p)
                     null -> barbell()
                 }
             }
@@ -324,6 +339,88 @@ private fun DrawScope.lateralRaise(p: Float) {
     arm(Body)
     mirrored { arm(Facet) }
     head(80f, 28f, 10f)
+}
+
+/** Side view, facing right: the lower leg swings from hanging to straight out against the roller. */
+private fun DrawScope.legExtension(p: Float) {
+    box(Machine, 40f, 40f, 6f, 62f)
+    box(Machine, 44f, 102f, 52f, 6f)
+    box(Machine, 66f, 108f, 6f, 26f)
+    box(Machine, 40f, 134f, 56f, 4f)
+    limb(Facet, 6f, 58f, 52f, 66f, 72f, 74f, 90f)
+    poly(Body, 50f, 46f, 66f, 46f, 64f, 100f, 52f, 100f)
+    poly(Facet, 58f, 46f, 66f, 46f, 64f, 100f, 58f, 100f)
+    limb(Body, 9f, 58f, 98f, 92f, 98f)
+    rotate(lerp(0f, -85f, p), pivot = Offset(92f, 98f)) {
+        limb(Body, 8f, 92f, 98f, 92f, 128f)
+        limb(Body, 7f, 92f, 128f, 99f, 130f)
+        drawCircle(Pad, 5f, Offset(97f, 122f))
+    }
+    head(60f, 32f, 9f)
+}
+
+/** Side view, facing right: the upper arm rests on the pad and the forearm curls up to the shoulder. */
+private fun DrawScope.armCurl(p: Float) {
+    box(Machine, 40f, 40f, 6f, 62f)
+    box(Machine, 44f, 98f, 44f, 6f)
+    limb(Machine, 3f, 69f, 75f, 70f, 98f)
+    limb(Pad, 7f, 55f, 58f, 69f, 75f)
+    limb(Facet, 8f, 58f, 98f, 86f, 98f, 88f, 126f)
+    poly(Body, 50f, 46f, 66f, 46f, 64f, 98f, 52f, 98f)
+    poly(Facet, 58f, 46f, 66f, 46f, 64f, 98f, 58f, 98f)
+    limb(Body, 7f, 60f, 52f, 74f, 69f)
+    rotate(lerp(0f, -130f, p), pivot = Offset(74f, 69f)) {
+        limb(Body, 6f, 74f, 69f, 88f, 86f)
+        drawCircle(Pad, 4.5f, Offset(88f, 86f))
+    }
+    head(60f, 32f, 9f)
+}
+
+/** Side view, facing right: hands pull the handle from arms-out to the belly, forearms level. */
+private fun DrawScope.seatedRow(p: Float) {
+    box(Machine, 40f, 40f, 6f, 62f)
+    box(Machine, 44f, 98f, 44f, 6f)
+    box(MachineDark, 136f, 36f, 8f, 76f)
+    box(Machine, 69f, 66f, 2f, 32f)
+    limb(Facet, 8f, 58f, 98f, 86f, 98f, 88f, 126f)
+    poly(Body, 50f, 46f, 66f, 46f, 64f, 98f, 52f, 98f)
+    poly(Facet, 58f, 46f, 66f, 46f, 64f, 98f, 58f, 98f)
+    box(Pad, 67f, 44f, 6f, 24f, 2f)
+    // The cable runs level from the handle to the post, so its height follows the hand.
+    val a = lerp(0f, 100f, p) * (PI / 180.0).toFloat()
+    val handX = 60f + 22f * cos(a) + 22f
+    val handY = 52f + 22f * sin(a)
+    limb(Machine, 1.5f, handX, handY, 136f, handY)
+    rotate(lerp(0f, 100f, p), pivot = Offset(60f, 52f)) {
+        limb(Body, 7f, 60f, 52f, 82f, 52f)
+        rotate(lerp(0f, -100f, p), pivot = Offset(82f, 52f)) {
+            limb(Body, 6f, 82f, 52f, 104f, 52f)
+            box(Pad, 102f, 44f, 5f, 16f, 1.5f)
+        }
+    }
+    head(60f, 32f, 9f)
+}
+
+/** Side view, facing right: chest on the pad, one leg kicks back from bent to straight. */
+private fun DrawScope.gluteKick(p: Float) {
+    box(Machine, 30f, 136f, 100f, 4f)
+    box(Machine, 104f, 36f, 8f, 100f)
+    box(Pad, 95f, 44f, 7f, 26f, 2f)
+    limb(Facet, 9f, 80f, 84f, 80f, 110f, 80f, 132f)
+    limb(Facet, 7f, 80f, 132f, 89f, 132f)
+    rotate(lerp(-25f, 30f, p), pivot = Offset(80f, 84f)) {
+        limb(Body, 9f, 80f, 84f, 80f, 110f)
+        rotate(lerp(25f, 0f, p), pivot = Offset(80f, 110f)) {
+            limb(Body, 8f, 80f, 110f, 80f, 136f)
+            limb(Body, 7f, 80f, 136f, 89f, 136f)
+            box(Pad, 76f, 128f, 3.5f, 10f, 1.5f)
+        }
+    }
+    poly(Body, 80f, 46f, 94f, 46f, 88f, 88f, 74f, 88f)
+    poly(Facet, 87f, 46f, 94f, 46f, 88f, 88f, 81f, 88f)
+    limb(Body, 6f, 86f, 54f, 92f, 74f, 100f, 90f)
+    box(Pad, 98f, 88f, 10f, 4f, 1.5f)
+    head(92f, 32f, 9f)
 }
 
 /** Fallback for exercises without a drawing yet. */
