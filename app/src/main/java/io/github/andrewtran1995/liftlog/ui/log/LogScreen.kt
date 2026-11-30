@@ -593,8 +593,8 @@ private fun DetailsSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Caption("// Mission details")
-            OutlinedTextField(n, { n = it }, Modifier.fillMaxWidth(), label = { Text("operation") }, placeholder = { Text("leg day") }, singleLine = true, colors = fieldColors(),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None))
+            OutlinedTextField(n, { n = it.lowercase() }, Modifier.fillMaxWidth(), label = { Text("operation") }, placeholder = { Text("leg day") }, singleLine = true, colors = fieldColors(),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Caption("Date"); Text(formatStamp(d.toString()), style = MaterialTheme.typography.titleMedium) }
                 TextButton(onClick = { pickingDate = true }) { Text("CHANGE", style = MaterialTheme.typography.labelLarge) }

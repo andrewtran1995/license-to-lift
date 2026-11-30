@@ -52,13 +52,13 @@ fun ExerciseSearchField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { onValueChange(it.lowercase()) },
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text("search or add an exercise") },
         textStyle = MaterialTheme.typography.titleMedium,
         singleLine = true,
         colors = colors,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onSubmit() }),
     )
 }
