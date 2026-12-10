@@ -30,7 +30,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -446,6 +448,8 @@ private fun ExercisePanel(vm: SessionViewModel, ex: ExerciseWithSets, last: Last
     LaunchedEffect(confirmRemove) { if (confirmRemove) { delay(3_000); confirmRemove = false } }
     LaunchedEffect(armedSet) { if (armedSet != null) { delay(3_000); armedSet = null } }
     val now = rememberNow(sets.mapNotNull { it.loggedAt })
+    val suggestionsOpen by vm.suggestionsOpen.collectAsStateWithLifecycle()
+    val suggestions = remember(ex, last) { weightSuggestions(ex.sets, last?.exercise?.sets.orEmpty()) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -521,6 +525,13 @@ private fun ExercisePanel(vm: SessionViewModel, ex: ExerciseWithSets, last: Last
                     RepsStepper(entry.reps, onChange = { entry.reps = it })
                 }
             }
+            if (suggestions.isNotEmpty()) {
+                WeightSuggestionRow(
+                    items = suggestions, current = entry.weight, open = suggestionsOpen,
+                    onToggle = vm::toggleSuggestions,
+                    onPick = { entry.weight = it; focus.clearFocus() },
+                )
+            }
             QuickReps(base = remember(entry) { entry.reps ?: last?.exercise?.sets?.lastOrNull()?.reps ?: 10 }, current = entry.reps, onPick = { entry.reps = it })
             if (entry.fromLastTime) Caption("Prefilled from last time")
             HoldToLogButton(
@@ -553,6 +564,50 @@ private fun RepsStepper(reps: Int?, onChange: (Int?) -> Unit) {
             contentPadding = PaddingValues(0.dp),
             border = BorderStroke(1.dp, Spy.Wire),
         ) { Text("+", style = BigNumber.copy(fontSize = 24.sp)) }
+    }
+}
+
+/** Collapsible row of one-tap weights; collapsed, it shows just the numbers. */
+@Composable
+private fun WeightSuggestionRow(
+    items: List<WeightSuggestion>, current: String, open: Boolean,
+    onToggle: () -> Unit, onPick: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                .clickable(onClickLabel = if (open) "Hide suggestions" else "Show suggestions", onClick = onToggle)
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Caption("suggestions")
+            if (open) Spacer(Modifier.weight(1f)) else Text(
+                items.joinToString(" · ") { SessionViewModel.fmtWeight(it.weight) },
+                Modifier.weight(1f), style = MaterialTheme.typography.bodySmall.numbers(), color = Spy.Signal,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(if (open) "▴" else "▾", color = Spy.Muted)
+        }
+        if (open) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items.forEach { s ->
+                    val text = SessionViewModel.fmtWeight(s.weight)
+                    FilterChip(
+                        selected = text == current.trim(),
+                        onClick = { onPick(text) },
+                        label = {
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(s.label.lowercase(), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(text, style = MaterialTheme.typography.titleMedium.numbers())
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        colors = chipColors(),
+                    )
+                }
+            }
+        }
     }
 }
 

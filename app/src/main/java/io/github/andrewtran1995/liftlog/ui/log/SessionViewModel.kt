@@ -85,6 +85,9 @@ class SessionViewModel(private val dao: WorkoutDao, private val store: SessionSt
         return id
     }
 
+    val suggestionsOpen = store.suggestionsOpen
+    fun toggleSuggestions() = store.setSuggestionsOpen(!store.suggestionsOpen.value)
+
     private fun exercisesNow(): List<ExerciseWithSets> =
         session.value?.exercises?.sortedBy { it.exercise.position }.orEmpty()
 

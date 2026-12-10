@@ -19,5 +19,17 @@ class SessionStore(context: Context) {
         _activeId.value = id
     }
 
-    private companion object { const val KEY = "activeWorkoutId" }
+    private val _suggestionsOpen = MutableStateFlow(prefs.getBoolean(SUGGESTIONS, true))
+    /** Whether the weight suggestions row is expanded; kept across sets and sessions. */
+    val suggestionsOpen: StateFlow<Boolean> = _suggestionsOpen.asStateFlow()
+
+    fun setSuggestionsOpen(open: Boolean) {
+        prefs.edit().putBoolean(SUGGESTIONS, open).apply()
+        _suggestionsOpen.value = open
+    }
+
+    private companion object {
+        const val KEY = "activeWorkoutId"
+        const val SUGGESTIONS = "suggestionsOpen"
+    }
 }
