@@ -1,6 +1,16 @@
 package io.github.andrewtran1995.liftlog
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,6 +32,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,12 +58,54 @@ import io.github.andrewtran1995.liftlog.ui.theme.LiftLogTheme
 import io.github.andrewtran1995.liftlog.ui.theme.Spy
 
 class MainActivity : ComponentActivity() {
+    private val app get() = application as LiftLogApp
+
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        app.notifier.refresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val app = application as LiftLogApp
         val dao = app.database.workoutDao()
-        setContent { LiftLogTheme { LiftLogRoot(dao, app.session) } }
+        if (savedInstanceState == null) handle(intent)
+        setContent { LiftLogTheme { LiftLogRoot(dao, app.session, app.missionRequest) } }
+
+        // The first time a workout exists, ask once for permission to show its notification.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                app.session.activeId.collect { if (it != null) askForNotificationsOnce() }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        app.notifier.refresh() // brings it back if it was swiped away
+    }
+
+    private fun handle(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action == ACTION_OPEN || action == ACTION_FINISH) {
+            app.missionRequest.value = MissionRequest(System.nanoTime(), armFinish = action == ACTION_FINISH)
+        }
+    }
+
+    private fun askForNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33 || app.session.askedNotifications) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        app.session.markAskedNotifications()
+        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    companion object {
+        const val ACTION_OPEN = "io.github.andrewtran1995.liftlog.OPEN_MISSION"
+        const val ACTION_FINISH = "io.github.andrewtran1995.liftlog.FINISH_MISSION"
     }
 }
 
@@ -61,8 +117,14 @@ private val Tabs = listOf(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LiftLogRoot(dao: WorkoutDao, store: SessionStore) {
+private fun LiftLogRoot(dao: WorkoutDao, store: SessionStore, requests: MutableStateFlow<MissionRequest?>) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var armFinish by remember { mutableStateOf(false) }
+    // A notification tap lands on the Mission tab; its FINISH button also arms FINISH there.
+    val request by requests.collectAsStateWithLifecycle()
+    LaunchedEffect(request) {
+        request?.let { tab = 0; armFinish = it.armFinish; requests.value = null }
+    }
     val hazeState = rememberHazeState()
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -82,7 +144,7 @@ private fun LiftLogRoot(dao: WorkoutDao, store: SessionStore) {
                 label = "tab",
             ) { t ->
                 when (t) {
-                    0 -> LogScreen(dao, store, content, onFinished = { tab = 1 })
+                    0 -> LogScreen(dao, store, content, onFinished = { tab = 1 }, armFinish = armFinish, onArmHandled = { armFinish = false })
                     1 -> HistoryScreen(dao, store, content, onEdit = { tab = 0 })
                     else -> IntelScreen(dao, content)
                 }

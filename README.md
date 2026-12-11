@@ -38,6 +38,7 @@ and install it. Builds are release-optimised and all signed with the same key
 - [x] Edit a past workout (resume it from the Dossier)
 - [x] Exercise catalog (discrete, addable) with "last time" and one-tap reuse
 - [x] Intel: per-exercise progress (heaviest, volume, reps) with chart
+- [x] Ongoing notification while a workout is active (tap to open, FINISH button); no foreground service
 - [ ] Settings: units (DataStore)
 - [x] Import a backup from the web app (paste or file; idempotent)
 - [x] Full-database export (save or share) and import with merge or replace; see `docs/database-format.md`

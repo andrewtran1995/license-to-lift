@@ -28,7 +28,12 @@ class SessionStore(context: Context) {
         _suggestionsOpen.value = open
     }
 
+    /** Whether the notification permission prompt has been shown; it is only ever asked once. */
+    val askedNotifications: Boolean get() = prefs.getBoolean(ASKED, false)
+    fun markAskedNotifications() = prefs.edit().putBoolean(ASKED, true).apply()
+
     private companion object {
+        const val ASKED = "askedNotifications"
         const val KEY = "activeWorkoutId"
         const val SUGGESTIONS = "suggestionsOpen"
     }

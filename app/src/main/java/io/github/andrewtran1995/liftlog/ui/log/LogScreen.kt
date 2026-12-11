@@ -146,7 +146,10 @@ private fun chipColors() = FilterChipDefaults.filterChipColors(
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LogScreen(dao: WorkoutDao, store: SessionStore, contentPadding: PaddingValues, onFinished: () -> Unit) {
+fun LogScreen(
+    dao: WorkoutDao, store: SessionStore, contentPadding: PaddingValues, onFinished: () -> Unit,
+    armFinish: Boolean = false, onArmHandled: () -> Unit = {},
+) {
     val vm: SessionViewModel = viewModel(factory = viewModelFactory { initializer { SessionViewModel(dao, store) } })
     val context = LocalContext.current
     val session by vm.session.collectAsStateWithLifecycle()
@@ -154,6 +157,13 @@ fun LogScreen(dao: WorkoutDao, store: SessionStore, contentPadding: PaddingValue
     val catalog by vm.catalog.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     var editingDetails by remember { mutableStateOf(false) }
+
+    // FINISH from the notification arrives armed: it reads CONFIRM for 3 seconds.
+    var confirmFinish by remember { mutableStateOf(false) }
+    LaunchedEffect(armFinish, session != null) {
+        if (armFinish && session != null) { confirmFinish = true; onArmHandled() }
+    }
+    LaunchedEffect(confirmFinish) { if (confirmFinish) { delay(3_000); confirmFinish = false } }
 
     // Opening (or coming back to) a mission lands on the exercise you were last working on.
     LaunchedEffect(activeId, session?.exercises?.isNotEmpty()) {
@@ -200,7 +210,8 @@ fun LogScreen(dao: WorkoutDao, store: SessionStore, contentPadding: PaddingValue
                         }
                     },
                     shapes = ButtonDefaults.shapes(),
-                ) { Text("FINISH", style = MaterialTheme.typography.labelLarge) }
+                    colors = if (confirmFinish) ButtonDefaults.buttonColors(containerColor = Spy.Classified) else ButtonDefaults.buttonColors(),
+                ) { Text(if (confirmFinish) "CONFIRM" else "FINISH", style = MaterialTheme.typography.labelLarge) }
             }
         }
 
