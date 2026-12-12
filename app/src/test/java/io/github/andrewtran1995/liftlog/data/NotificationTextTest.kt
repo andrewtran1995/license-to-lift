@@ -22,7 +22,7 @@ class NotificationTextTest {
 
     @Test fun falls_back_to_newest_exercise_without_sets() {
         val w = workout("", ex("a", "Adductor", 0), ex("b", "Pulldown", 1))
-        assertEquals(NotificationText("untitled op", "pulldown · 0 sets"), notificationText(w))
+        assertEquals(NotificationText("Workout in Progress", "pulldown · 0 sets"), notificationText(w))
     }
 
     @Test fun noExercisesYet() {

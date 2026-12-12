@@ -26,7 +26,7 @@ data class NotificationText(val title: String, val text: String)
  * how many sets it has, and the workout total when that differs.
  */
 fun notificationText(w: WorkoutWithExercises): NotificationText {
-    val title = w.workout.name.ifBlank { "untitled op" }.lowercase()
+    val title = w.workout.name.trim().lowercase().ifBlank { "Workout in Progress" }
     val exercises = w.exercises.sortedBy { it.exercise.position }
     val total = exercises.sumOf { it.sets.size }
     val lastLogged = exercises.maxByOrNull { e -> e.sets.maxOfOrNull { it.loggedAt ?: 0L } ?: 0L }
@@ -89,7 +89,7 @@ class WorkoutNotifier(private val context: Context, private val dao: WorkoutDao,
                 .setContentTitle(t.title)
                 .setContentText(t.text)
                 .setContentIntent(pending(MainActivity.ACTION_OPEN, 0))
-                .addAction(0, "FINISH", pending(MainActivity.ACTION_FINISH, 1))
+                .addAction(0, "Finish", pending(MainActivity.ACTION_FINISH, 1))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
